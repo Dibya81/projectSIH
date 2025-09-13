@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Login</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="auth-container">
+    <h1>Doctor Portal</h1>
+    <input type="email" id="doc-email" placeholder="Email" required>
+    <input type="password" id="doc-password" placeholder="Password" required>
+    <button id="doc-login-btn">Login</button>
+    <p id="doc-msg"></p>
+</div>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+document.getElementById('doc-login-btn').addEventListener('click', async () => {
+    const email = document.getElementById('doc-email').value;
+    const password = document.getElementById('doc-password').value;
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) document.getElementById('doc-msg').textContent = error.message;
+    else window.location.href = 'doctor-dashboard.html';
+});
+</script>
+</body>
+</html>

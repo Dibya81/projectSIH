@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Chatbot Dashboard</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="chat-container">
+    <header>
+        <h1>Health Assistant Chatbot</h1>
+        <button id="logout-btn">Logout</button>
+    </header>
+
+    <div id="chat-box" class="chat-box"></div>
+
+    <form id="chat-form">
+        <input type="text" id="user-input" placeholder="Ask about health..." required>
+        <button type="submit">Send</button>
+    </form>
+</div>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+// Logout
+document.getElementById('logout-btn').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.href = 'index.html';
+});
+
+// Chat form
+const chatBox = document.getElementById('chat-box');
+document.getElementById('chat-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('user-input');
+    const userMsg = input.value.trim();
+    if (!userMsg) return;
+
+    appendMessage(userMsg, 'user');
+    input.value = '';
+
+    // TODO: Call Gemini API here
+    const botResponse = await getBotResponse(userMsg);
+    appendMessage(botResponse, 'bot');
+
+    // Save chat in Supabase
+    const user = supabase.auth.getUser();
+    // Example: saveChat(user.data.user.id, userMsg, botResponse);
+});
+
+function appendMessage(message, type) {
+    const msgDiv = document.createElement('div');
+    msgDiv.classList.add('message', type === 'user' ? 'user-message' : 'bot-message');
+    msgDiv.textContent = message;
+    chatBox.appendChild(msgDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+// Placeholder Gemini call
+async function getBotResponse(message) {
+    // Replace this with actual Gemini API integration
+    return "This is a placeholder response for: " + message;
+}
+</script>
+</body>
+</html>
