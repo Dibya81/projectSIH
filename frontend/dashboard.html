@@ -1,68 +1,160 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Health Chatbot Dashboard</title>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Chatbot Dashboard</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="chat-container">
+  <div class="chat-container">
     <header>
-        <h1>Health Assistant Chatbot</h1>
-        <button id="logout-btn">Logout</button>
+      <h1>Health Assistant Chatbot</h1>
+      <button id="logout-btn">Logout</button>
     </header>
 
-    <div id="chat-box" class="chat-box"></div>
+    <div id="chat-box" class="chat-box">
+      <p class="bot-message">Hello! I am your AI Health Assistant. How can I help you today?</p>
+    </div>
 
     <form id="chat-form">
-        <input type="text" id="user-input" placeholder="Ask about health..." required>
-        <button type="submit">Send</button>
+      <input type="text" id="user-input" placeholder="Ask about health..." required autocomplete="off">
+      <button type="submit">Send</button>
     </form>
-</div>
+  </div>
 
-<script type="module">
-import { supabase } from './supabase.js';
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-// Logout
-document.getElementById('logout-btn').addEventListener('click', async () => {
-    await supabase.auth.signOut();
-    window.location.href = 'index.html';
-});
+    // ✅ Replace with your actual Supabase credentials
+    const SUPABASE_URL = "https://eicjfowobuqdxwlsjtrw.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVpY2pmb3dvYnVxZHh3bHNqdHJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc3MjQ1ODIsImV4cCI6MjA3MzMwMDU4Mn0.dvv-WDpJSViBwb8RyDylmAtK3IwRiDR_lg_TUcrcGqc";  
 
-// Chat form
-const chatBox = document.getElementById('chat-box');
-document.getElementById('chat-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const input = document.getElementById('user-input');
-    const userMsg = input.value.trim();
-    if (!userMsg) return;
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    appendMessage(userMsg, 'user');
-    input.value = '';
+    const chatForm = document.getElementById("chat-form");
+    const logoutBtn = document.getElementById("logout-btn");
+    const userInput = document.getElementById("user-input");
+    const chatBox = document.getElementById("chat-box");
+    const sendButton = chatForm.querySelector("button");
 
-    // TODO: Call Gemini API here
-    const botResponse = await getBotResponse(userMsg);
-    appendMessage(botResponse, 'bot');
+    let currentUser = null;
+    let currentChatId = null;
 
-    // Save chat in Supabase
-    const user = supabase.auth.getUser();
-    // Example: saveChat(user.data.user.id, userMsg, botResponse);
-});
+    // --- AUTH ---
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session && session.user) {
+        currentUser = session.user;
+        await getOrCreateChatSession(currentUser.id);
+        await loadChatHistory();
+      } else {
+        window.location.href = "index.html";
+      }
+    });
 
-function appendMessage(message, type) {
-    const msgDiv = document.createElement('div');
-    msgDiv.classList.add('message', type === 'user' ? 'user-message' : 'bot-message');
-    msgDiv.textContent = message;
-    chatBox.appendChild(msgDiv);
-    chatBox.scrollTop = chatBox.scrollHeight;
-}
+    logoutBtn.addEventListener("click", async () => {
+      await supabase.auth.signOut();
+    });
 
-// Placeholder Gemini call
-async function getBotResponse(message) {
-    // Replace this with actual Gemini API integration
-    return "This is a placeholder response for: " + message;
-}
-</script>
+    // --- CHAT FORM ---
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const userMsg = userInput.value.trim();
+      if (!userMsg || !currentUser || !currentChatId) return;
+
+      appendMessage(userMsg, "user");
+      await saveMessageToDatabase(userMsg, "user");
+      userInput.value = "";
+
+      setLoadingState(true);
+      const botResponse = await getAiBotResponse(userMsg);
+      appendMessage(botResponse, "bot");
+      await saveMessageToDatabase(botResponse, "bot");
+      setLoadingState(false);
+    });
+
+    // --- CHAT SESSION ---
+    async function getOrCreateChatSession(userId) {
+      let { data, error } = await supabase
+        .from("chats")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Error fetching chat session:", error);
+        return;
+      }
+
+      if (data) {
+        currentChatId = data.id;
+      } else {
+        let { data: newChat, error: newChatError } = await supabase
+          .from("chats")
+          .insert({ user_id: userId })
+          .select("id")
+          .single();
+
+        if (newChatError) {
+          console.error("Error creating new chat session:", newChatError);
+          return;
+        }
+        currentChatId = newChat.id;
+      }
+    }
+
+    async function loadChatHistory() {
+      if (!currentChatId) return;
+      const { data, error } = await supabase
+        .from("messages")
+        .select("content, sender")
+        .eq("chat_id", currentChatId)
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        console.error("Error loading chat history:", error);
+        return;
+      }
+
+      chatBox.innerHTML = "";
+      data.forEach((msg) => appendMessage(msg.content, msg.sender));
+    }
+
+    async function saveMessageToDatabase(content, sender) {
+      const { error } = await supabase
+        .from("messages")
+        .insert({ chat_id: currentChatId, sender, content });
+
+      if (error) console.error("Error saving message:", error);
+    }
+
+    async function getAiBotResponse(message) {
+      try {
+        const { data, error } = await supabase.functions.invoke("get-gemini-response", {
+          body: { prompt: message },
+        });
+        if (error) throw new Error(error.message);
+        return data.response || "I could not process that. Please try again.";
+      } catch (err) {
+        console.error("Error calling Edge Function:", err);
+        return "Sorry, I'm having trouble connecting to the AI right now.";
+      }
+    }
+
+    // --- UI HELPERS ---
+    function appendMessage(message, type) {
+      const msgDiv = document.createElement("div");
+      msgDiv.classList.add("message", type === "user" ? "user-message" : "bot-message");
+      msgDiv.textContent = message;
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function setLoadingState(isLoading) {
+      userInput.disabled = isLoading;
+      sendButton.disabled = isLoading;
+      sendButton.textContent = isLoading ? "..." : "Send";
+    }
+  </script>
 </body>
 </html>

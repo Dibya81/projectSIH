@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-container">
+    <h1>Doctor Portal</h1>
+    <p>Please log in to access the patient dashboard.</p>
+
+    <div class="auth-form">
+        <input type="email" id="doc-email" placeholder="Email" required>
+        <input type="password" id="doc-password" placeholder="Password" required>
+        <button id="doc-login-btn">Login</button>
+        <p id="doc-msg" style="min-height: 20px;"></p> <!-- For error messages -->
+    </div>
+</div>
+
+<!-- We link to a NEW JavaScript file for doctor-specific logic -->
+<script type="module" src="js/doctor-login.js"></script>
+</body>
+</html>

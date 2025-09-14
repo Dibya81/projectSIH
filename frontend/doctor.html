@@ -1,32 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Doctor Login</title>
-<link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .doctor-dashboard { display: flex; height: 90vh; width: 100%; max-width: 1200px; margin: auto; }
+        .patient-list { width: 30%; border-right: 1px solid #ddd; overflow-y: auto; }
+        .patient-item { padding: 15px; cursor: pointer; border-bottom: 1px solid #eee; }
+        .patient-item:hover, .patient-item.active { background-color: #e6f0ff; }
+        .chat-view { flex: 1; display: flex; flex-direction: column; }
+        #doctor-chat-box { flex: 1; padding: 20px; overflow-y: auto; background-color: #f5f8fa; }
+        .chat-view-header { padding: 20px; border-bottom: 1px solid #ddd; background-color: #f9f9f9; }
+    </style>
 </head>
 <body>
-<div class="auth-container">
-    <h1>Doctor Portal</h1>
-    <input type="email" id="doc-email" placeholder="Email" required>
-    <input type="password" id="doc-password" placeholder="Password" required>
-    <button id="doc-login-btn">Login</button>
-    <p id="doc-msg"></p>
+
+<div class="chat-container" style="max-width: 1200px; height: 90vh;">
+    <header>
+        <h1>Doctor Dashboard</h1>
+        <button id="logout-btn">Logout</button>
+    </header>
+
+    <div class="doctor-dashboard">
+        <div class="patient-list" id="patient-list">
+            <h2 style="padding: 15px; border-bottom: 1px solid #ddd;">Patient Conversations</h2>
+            <div id="patient-list-content">
+                </div>
+        </div>
+
+        <div class="chat-view" id="chat-view">
+            <div class="chat-view-header">
+                <h2 id="current-patient-id">Select a conversation to view</h2>
+            </div>
+            <div id="doctor-chat-box" class="chat-box">
+                </div>
+        </div>
+    </div>
 </div>
 
-<script type="module">
-import { supabase } from './supabase.js';
-
-document.getElementById('doc-login-btn').addEventListener('click', async () => {
-    const email = document.getElementById('doc-email').value;
-    const password = document.getElementById('doc-password').value;
-
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (error) document.getElementById('doc-msg').textContent = error.message;
-    else window.location.href = 'doctor-dashboard.html';
-});
-</script>
+<script type="module" src="js/doctor.js"></script>
 </body>
 </html>

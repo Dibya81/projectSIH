@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .doctor-dashboard { display: flex; height: 90vh; width: 100%; max-width: 1200px; margin: auto; }
+        .patient-list { width: 30%; border-right: 1px solid #ddd; overflow-y: auto; }
+        .patient-item { padding: 15px; cursor: pointer; border-bottom: 1px solid #eee; }
+        .patient-item:hover, .patient-item.active { background-color: #e6f0ff; }
+        .chat-view { flex: 1; display: flex; flex-direction: column; }
+        #doctor-chat-box { flex: 1; padding: 20px; overflow-y: auto; background-color: #f5f8fa; }
+        .chat-view-header { padding: 20px; border-bottom: 1px solid #ddd; background-color: #f9f9f9; display: flex; justify-content: space-between; align-items: center;}
+        #generate-summary-btn { padding: 8px 15px; border: none; border-radius: 6px; background-color: #28a745; color: white; cursor: pointer; font-weight: bold;}
+        #generate-summary-btn:disabled { background-color: #94d3a2; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container" style="max-width: 1200px; height: 90vh;">
+    <header>
+        <h1>Doctor Dashboard</h1>
+        <button id="logout-btn">Logout</button>
+    </header>
+
+    <div class="doctor-dashboard">
+        <!-- Patient List Column -->
+        <div class="patient-list" id="patient-list">
+            <h2 style="padding: 15px; border-bottom: 1px solid #ddd;">Patient Conversations</h2>
+            <div id="patient-list-content">
+                <!-- Patient list will be loaded here by doctor.js -->
+            </div>
+        </div>
+
+        <!-- Chat View Column -->
+        <div class="chat-view" id="chat-view">
+            <div class="chat-view-header">
+                <h2 id="current-patient-id">Select a conversation to view</h2>
+                <!-- This is the new button for generating the AI summary -->
+                <button id="generate-summary-btn" style="display: none;">Generate AI Summary</button>
+            </div>
+            <div id="doctor-chat-box" class="chat-box">
+                <!-- Selected patient's chat will be displayed here -->
+            </div>
+            <!-- This new section will display the AI-generated report -->
+            <div id="report-view" class="chat-view-header" style="background-color: #e6f0ff; display: none; flex-direction: column; align-items: flex-start;">
+                <h3>Latest AI Summary</h3>
+                <p id="report-content" style="white-space: pre-wrap; margin-top: 10px;"></p>
+                <small id="report-generated-at"></small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="js/doctor.js"></script>
+</body>
+</html>
+
